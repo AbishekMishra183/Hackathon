@@ -28,6 +28,14 @@ if "email_input" not in st.session_state:
 if "last_result" not in st.session_state:
     st.session_state.last_result = None
 
+if "should_navigate_to_success" not in st.session_state:
+    st.session_state.should_navigate_to_success = False
+
+# ── Navigate to success page if needed ──────────────────────────────────────
+if st.session_state.should_navigate_to_success and st.session_state.last_result:
+    st.session_state.should_navigate_to_success = False
+    st.switch_page("pages/success.py")
+
 # ── Custom CSS ────────────────────────────────────────────────────────────────
 st.markdown("""
 <style>
@@ -185,93 +193,57 @@ html, body, [class*="css"] {
 # ── Header ────────────────────────────────────────────────────────────────────
 st.markdown("""
 <div class="ua-header">
-  <p class="ua-title">✉ UAReady Email Validator</p>
-  <p class="ua-subtitle">Unicode-Aware Email &amp; Domain Validation</p>
-  <span class="ua-badge">RFC 6531 EAI</span>
-  <span class="ua-badge">SMTPUTF8</span>
-  <span class="ua-badge">IDNA2008</span>
-  <span class="ua-badge">NFC Normalized</span>
+  <p class="ua-title">Innovators United UA Email Validator</p>
 </div>
 """, unsafe_allow_html=True)
 
 # ── Input ─────────────────────────────────────────────────────────────────────
-st.markdown("<div style='margin-top:1rem'></div>", unsafe_allow_html=True)
+st.markdown("""
+<div>
+    <input
+        id="email"
+        type="text"
+        placeholder="Enter email to validate"
+        style="
+            width:100%;
+            padding:0.7rem;
+            border-radius:8px;
+            border:1px solid #cbd5e1;
+            margin-bottom:10px;
+        "
+    />
 
-SAMPLES = [
-    "राम@नेपाल.नेपाल",
-    "用户@例子.公司",
-    "θσερ@εχαμπλε.ψομ",
-    "user@example.com",
-]
-
-col_input, col_btn = st.columns([5, 1], gap="small")
-
-with col_input:
-    email_input = st.text_input(
-        "Email address",
-        placeholder="Enter any email — Unicode, IDN, or ASCII",
-        label_visibility="collapsed",
-        key="email_input",
-    )
-
-with col_btn:
-    submitted = st.button("Submit", use_container_width=True, type="primary")
-
-# Sample quick-fill (rendered as hint text; user copies manually in Streamlit)
-st.markdown(
-    "<div class='sample-label'>Try a sample:</div>" +
-    "".join(f"<span class='sample-pill'>{s}</span>" for s in SAMPLES),
-    unsafe_allow_html=True,
-)
-
-# ── Validation ────────────────────────────────────────────────────────────────
-if st.session_state.page == "success" and st.session_state.last_result:
-    success = st.session_state.last_result
-    st.success("✅ Email submitted successfully!")
-    st.markdown(f"""
-<div class='result-valid'>
-  <div class='result-label valid'>Delivered to inbox</div>
-  <div class='detail-row'>
-    <span class='detail-key'>Original email:</span>
-    <span class='detail-val'>{success["original_input"]}</span>
-  </div>
-  <div class='detail-row'>
-    <span class='detail-key'>Normalized:</span>
-    <span class='detail-val'>{success["normalized"]}</span>
-  </div>
-  <div class='detail-row'>
-    <span class='detail-key'>Local-part:</span>
-    <span class='detail-val'>{success["local_part"]}</span>
-  </div>
-  <div class='detail-row'>
-    <span class='detail-key'>Script detected:</span>
-    <span class='detail-val'>{success["local_script"]}</span>
-  </div>
-  <div class='detail-row'>
-    <span class='detail-key'>Domain (Unicode):</span>
-    <span class='detail-val'>{success["domain_unicode"]}</span>
-  </div>
-  <div class='detail-row'>
-    <span class='detail-key'>Domain (Punycode):</span>
-    <span class='detail-val highlight'>{success["domain_punycode"]}</span>
-  </div>
+    <div
+        id="submit"
+        role="button"
+        style="
+            width:100%;
+            padding:0.7rem;
+            background:#2563eb;
+            color:white;
+            border:none;
+            border-radius:8px;
+            cursor:pointer;
+            text-align:center;
+        "
+    >
+        Submit
+    </div>
 </div>
 """, unsafe_allow_html=True)
-    st.markdown("<div class='standards-note'>📘 Your email has been validated and submitted in this UA-style demo.</div>", unsafe_allow_html=True)
-    if st.button("Send another email", use_container_width=True, type="secondary"):
-        st.session_state.page = "home"
-        st.session_state.last_result = None
-    st.stop()
+if "email_value" not in st.session_state:
+    st.session_state.email_value = ""
 
-if submitted:
-    target = email_input.strip()
-    if not target:
-        st.warning("Please enter an email address.")
-    else:
+# ── Validation ────────────────────────────────────────────────────────────────
+target = st.session_state.get("email_value", "").strip()
+
+# run only if value exists
+if target:
+
+    try:
         result = validate_email(target)
 
         if result.is_valid:
-            st.session_state.page = "success"
             st.session_state.last_result = {
                 "original_input": result.original,
                 "normalized": result.normalized,
@@ -284,59 +256,94 @@ if submitted:
                 "smtputf8_required": result.smtputf8_required,
                 "is_nepal_domain": result.is_nepal_domain,
             }
-            success = st.session_state.last_result
-            st.success("✅ Email submitted successfully!")
-            st.markdown(f"""
-<div class='result-valid'>
-  <div class='result-label valid'>Delivered to inbox</div>
-  <div class='detail-row'>
-    <span class='detail-key'>Original email:</span>
-    <span class='detail-val'>{success['original_input']}</span>
-  </div>
-  <div class='detail-row'>
-    <span class='detail-key'>Normalized:</span>
-    <span class='detail-val'>{success['normalized']}</span>
-  </div>
-  <div class='detail-row'>
-    <span class='detail-key'>Local-part:</span>
-    <span class='detail-val'>{success['local_part']}</span>
-  </div>
-  <div class='detail-row'>
-    <span class='detail-key'>Script detected:</span>
-    <span class='detail-val'>{success['local_script']}</span>
-  </div>
-  <div class='detail-row'>
-    <span class='detail-key'>Domain (Unicode):</span>
-    <span class='detail-val'>{success['domain_unicode']}</span>
-  </div>
-  <div class='detail-row'>
-    <span class='detail-key'>Domain (Punycode):</span>
-    <span class='detail-val highlight'>{success['domain_punycode']}</span>
-  </div>
-</div>
-""", unsafe_allow_html=True)
-            st.markdown("<div class='standards-note'>📘 Your email has been validated and submitted in this UA-style demo.</div>", unsafe_allow_html=True)
-            if st.button("Send another email", use_container_width=True, type="secondary"):
-                st.session_state.page = "home"
-                st.session_state.last_result = None
-            st.stop()
+
+            st.session_state.should_navigate_to_success = True
+            st.rerun()
 
         else:
             error_html = "".join(
                 f"<div class='error-item'>{e}</div>" for e in result.errors
             )
+
             st.markdown(f"""
 <div class="result-invalid">
-  <div class="result-label invalid">❌ INVALID</div>
+  <div class="result-label invalid">INVALID</div>
   <div style="margin-top:0.5rem">{error_html}</div>
 </div>
 """, unsafe_allow_html=True)
 
+    except Exception as e:
+        st.error(str(e))           
+# ── Email Sender Section ─────────────────────────────────────────────────────
+import smtplib
+from email.message import EmailMessage
+
+st.markdown("<hr class='ua-divider'>", unsafe_allow_html=True)
+
+
+if st.session_state.last_result:
+
+    with st.form("send_email_form"):
+
+        sender_name = st.text_input(
+            "Your Name",
+            placeholder="Innovators United"
+        )
+
+        recipient_email = st.text_input(
+            "Recipient Email",
+            value=st.session_state.last_result["normalized"]
+        )
+
+        subject = st.text_input(
+            "Subject",
+            value="UAReady Email Validation Result"
+        )
+
+        custom_message = st.text_area(
+            "Custom Message",
+            value="Your email has been successfully validated."
+        )
+
+        send_btn = st.form_submit_button(
+            "Send Email",
+            use_container_width=True,
+            type="primary"
+        )
+
+    if send_btn:
+
+        try:
+            gmail_user = st.secrets["GMAIL_USER"]
+            gmail_password = st.secrets["GMAIL_APP_PASSWORD"]
+
+            msg = EmailMessage()
+
+            msg["Subject"] = subject
+            msg["From"] = gmail_user
+            msg["To"] = recipient_email
+
+            msg.set_content(f"""
+Hello,
+
+{custom_message}
+
+""")
+
+            with smtplib.SMTP("smtp.gmail.com", 587) as smtp:
+                smtp.starttls()
+                smtp.login(gmail_user, gmail_password)
+                smtp.send_message(msg)
+
+            st.success("Email sent successfully.")
+
+        except Exception as e:
+            st.error(f"Failed to send email: {e}")
 # ── Footer ───────────────────────────────────────────────────────────────────
 st.markdown("<br>", unsafe_allow_html=True)
 st.markdown(
     "<div style='text-align:center;font-size:0.75rem;color:#94a3b8;'>"
-    "UAReady · RFC 6530/6531/6532 · IDNA2008 · SMTPUTF8 · Unicode NFC"
+    " Team Innovators United"
     "</div>",
     unsafe_allow_html=True,
 )
