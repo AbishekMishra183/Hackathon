@@ -1,7 +1,4 @@
-"""
-UAReady Email Validator — Streamlit UI
-Hackathon-ready: clean, fast, EAI/SMTPUTF8/IDNA2008 compliant.
-"""
+
 import sys
 import os
 
@@ -198,49 +195,29 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ── Input ─────────────────────────────────────────────────────────────────────
-st.markdown("""
-<div>
-    <input
-        id="email"
-        type="text"
-        placeholder="Enter email to validate"
-        style="
-            width:100%;
-            padding:0.7rem;
-            border-radius:8px;
-            border:1px solid #cbd5e1;
-            margin-bottom:10px;
-        "
-    />
+st.markdown("<div style='margin-top:1rem'></div>", unsafe_allow_html=True)
 
-    <div
-        id="submit"
-        role="button"
-        style="
-            width:100%;
-            padding:0.7rem;
-            background:#2563eb;
-            color:white;
-            border:none;
-            border-radius:8px;
-            cursor:pointer;
-            text-align:center;
-        "
-    >
-        Submit
-    </div>
-</div>
-""", unsafe_allow_html=True)
-if "email_value" not in st.session_state:
-    st.session_state.email_value = ""
+
+col_input, col_btn = st.columns([5, 1], gap="small")
+
+with col_input:
+    email_input = st.text_input(
+        "Email address",
+        placeholder="Enter email to validate",
+        label_visibility="collapsed", 
+        key="email_input",
+    )
+
+with col_btn:
+    submitted = st.button("Submit", use_container_width=True, type="primary")
+
 
 # ── Validation ────────────────────────────────────────────────────────────────
-target = st.session_state.get("email_value", "").strip()
-
-# run only if value exists
-if target:
-
-    try:
+if submitted:
+    target = email_input.strip()
+    if not target:
+        st.warning("Please enter an email address.")
+    else:
         result = validate_email(target)
 
         if result.is_valid:
@@ -256,7 +233,6 @@ if target:
                 "smtputf8_required": result.smtputf8_required,
                 "is_nepal_domain": result.is_nepal_domain,
             }
-
             st.session_state.should_navigate_to_success = True
             st.rerun()
 
@@ -264,16 +240,13 @@ if target:
             error_html = "".join(
                 f"<div class='error-item'>{e}</div>" for e in result.errors
             )
-
             st.markdown(f"""
 <div class="result-invalid">
   <div class="result-label invalid">INVALID</div>
   <div style="margin-top:0.5rem">{error_html}</div>
 </div>
 """, unsafe_allow_html=True)
-
-    except Exception as e:
-        st.error(str(e))           
+            
 # ── Email Sender Section ─────────────────────────────────────────────────────
 import smtplib
 from email.message import EmailMessage
